@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Railway Escort &amp; Maintenance Portal</title>
+  <meta name="theme-color" content="#1e3a8a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Rail Portal">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .hidden { display: none !important; }
+
+    /* Top App Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%);
+      color: #ffffff;
+      padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar-logo {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: rgba(255,255,255,0.16);
+      display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0;
+    }
+    .topbar h1 { margin: 0; font-size: 16.5px; font-weight: 800; line-height: 1.2; }
+    .topbar .sub { font-size: 11px; opacity: 0.85; font-weight: 600; }
+    .status-dot {
+      font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.18); color: #ffffff; white-space: nowrap;
+    }
+    .status-dot.is-offline { background: #fef3c7; color: #92400e; }
+
+    .wrap { max-width: 640px; margin: 0 auto; padding: 16px 14px 36px; }
+
+    /* Install Banner */
+    .install-banner {
+      background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+      border: 1.5px solid #6ee7b7; border-radius: 14px;
+      padding: 12px 14px; margin-bottom: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .install-banner strong { font-size: 13.5px; color: #065f46; display: block; }
+    .install-banner span { font-size: 12px; color: #047857; }
+    .install-btn {
+      background: #059669; color: #ffffff; border: none; border-radius: 10px;
+      padding: 9px 14px; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+
+    /* Setup Warning Banner (shown only until user pastes /exec URL) */
+    .warn-banner {
+      background: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b;
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: 13px; line-height: 1.45;
+    }
+
+    /* 2-Option Home Hub Cards */
+    .welcome-title { font-size: 19px; font-weight: 900; color: #0f172a; margin: 4px 0 4px; }
+    .welcome-desc  { font-size: 13.5px; color: #475569; margin: 0 0 16px; }
+
+    .hub-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .hub-card {
+      background: #ffffff; border-radius: 16px; padding: 18px 16px;
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      display: flex; flex-direction: column; gap: 10px;
+      text-align: left; width: 100%; cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .hub-card:active { transform: scale(0.99); }
+    .hub-card.card-learn {
+      border-left: 6px solid #0f766e;
+      background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%);
+    }
+    .hub-card.card-work {
+      border-left: 6px solid #1e3a8a;
+      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+    }
+    .hub-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .hub-icon {
+      width: 48px; height: 48px; border-radius: 13px;
+      display: flex; align-items: center; justify-content: center; font-size: 25px; flex-shrink: 0;
+    }
+    .card-learn .hub-icon { background: #ccfbf1; }
+    .card-work  .hub-icon { background: #dbeafe; }
+    .hub-badge {
+      font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+    }
+    .card-learn .hub-badge { background: #ccfbf1; color: #115e59; }
+    .card-work  .hub-badge { background: #dbeafe; color: #1e40af; }
+    .hub-title { font-size: 18px; font-weight: 900; color: #0f172a; margin: 2px 0 0; }
+    .hub-sub   { font-size: 13px; color: #475569; line-height: 1.45; margin: 0; }
+    .hub-cta {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      margin-top: 4px; padding: 11px 14px; border-radius: 10px;
+      font-size: 14.5px; font-weight: 800; color: #ffffff;
+    }
+    .card-learn .hub-cta { background: #0f766e; }
+    .card-work  .hub-cta { background: #1e3a8a; }
+
+    /* Help Box */
+    .install-help {
+      margin-top: 18px; background: #ffffff; border: 1px solid #cbd5e1;
+      border-radius: 12px; padding: 12px 14px; font-size: 12.5px; color: #334155;
+    }
+    .install-help summary { font-weight: 800; cursor: pointer; color: #1e3a8a; }
+    .install-help ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.55; }
+
+    /* Learn Fault Library Screen */
+    .lib-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .btn-lite {
+      background: #ffffff; color: #1e3a8a; border: 1.5px solid #bfdbfe;
+      border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-sync {
+      background: #0f766e; color: #ffffff; border: none;
+      border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-sync:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .search-card {
+      background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 14px;
+      padding: 12px; margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .search-input {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1.5px solid #94a3b8; font-size: 15px; font-weight: 600;
+      color: #0f172a; background: #f8fafc; outline: none;
+    }
+    .search-input:focus { border-color: #0f766e; background: #ffffff; }
+
+    .spn-fmi-row {
+      display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;
+    }
+    .mini-input {
+      width: 100%; padding: 9px 10px; border-radius: 9px;
+      border: 1px solid #cbd5e1; font-size: 14px; font-weight: 700;
+      background: #f8fafc; color: #0f172a;
+    }
+    .chip-row {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 8px; margin-top: 10px;
+    }
+    .filter-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12.5px; font-weight: 800; color: #0f766e;
+      background: #f0fdfa; border: 1.5px solid #99f6e4;
+      padding: 6px 11px; border-radius: 999px; cursor: pointer;
+    }
+    .filter-chip input { width: 16px; height: 16px; accent-color: #0f766e; margin: 0; }
+    .meta-note { font-size: 11.5px; color: #64748b; font-weight: 700; }
+
+    /* Fault Cards */
+    .fault-list { display: flex; flex-direction: column; gap: 10px; }
+    .fault-card {
+      background: #ffffff; border: 1px solid #cbd5e1; border-left: 5px solid #0f766e;
+      border-radius: 12px; padding: 13px 14px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .fc-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .pill-spn {
+      background: #1e3a8a; color: #ffffff; font-size: 12px; font-weight: 900;
+      padding: 3px 9px; border-radius: 7px;
+    }
+    .pill-fmi {
+      background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;
+      font-size: 12px; font-weight: 900; padding: 2px 9px; border-radius: 7px;
+    }
+    .pill-lamp {
+      background: #fee2e2; color: #991b1b; font-size: 11px; font-weight: 800;
+      padding: 2px 8px; border-radius: 999px;
+    }
+    .fc-desc {
+      font-size: 15px; font-weight: 800; color: #0f172a; line-height: 1.35;
+    }
+    .fc-todo {
+      margin-top: 9px; background: #ecfdf5; border: 1px solid #a7f3d0;
+      border-radius: 9px; padding: 9px 11px;
+    }
+    .fc-todo-lbl {
+      font-size: 11px; font-weight: 900; text-transform: uppercase;
+      letter-spacing: 0.4px; color: #065f46; margin-bottom: 3px;
+    }
+    .fc-todo-txt {
+      font-size: 13.5px; font-weight: 700; color: #064e3b;
+      white-space: pre-line; line-height: 1.45;
+    }
+    .fc-todo-empty {
+      margin-top: 7px; font-size: 12px; color: #94a3b8; font-style: italic;
+    }
+
+    .load-more-btn {
+      width: 100%; margin-top: 12px; padding: 12px; border-radius: 10px;
+      background: #e2e8f0; color: #0f172a; border: none;
+      font-size: 14px; font-weight: 800; cursor: pointer;
+    }
+    .empty-box {
+      background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 12px;
+      padding: 22px 14px; text-align: center; color: #64748b; font-size: 13.5px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-logo">🚆</div>
+    <div>
+      <h1>Railway Power Car Portal</h1>
+      <div class="sub">CPCB IV+ Learning &amp; Field Operations</div>
+    </div>
+  </div>
+  <span id="netBadge" class="status-dot">● Online</span>
+</div>
+
+<div class="wrap">
+
+  <!-- INSTALL APP PROMPT BANNER (AUTO-SHOWN ON ANDROID CHROME) -->
+  <div id="installBanner" class="install-banner hidden">
+    <div>
+      <strong>📲 Install App on Your Phone</strong>
+      <span>One-tap home screen icon + offline CPCB IV+ search</span>
+    </div>
+    <button type="button" class="install-btn" onclick="triggerPwaInstall()">Install</button>
+  </div>
+
+  <!-- CONFIG REMINDER (HIDDEN AUTOMATICALLY ONCE YOU PASTE YOUR /EXEC URL) -->
+  <div id="configWarn" class="warn-banner hidden">
+    <strong>Setup Step Pending:</strong> Edit <code>index.html</code> on GitHub and replace
+    <code>PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE</code> with your live Google Apps Script <code>/exec</code> URL.
+  </div>
+
+  <!-- ==================== SCREEN 1: 2-OPTION HOME HUB ==================== -->
+  <div id="homeScreen">
+    <h2 class="welcome-title">Welcome, Field Team 👋</h2>
+    <p class="welcome-desc">Choose an option below to look up CPCB IV+ fault guidance or sign in to start work.</p>
+
+    <div class="hub-grid">
+      <!-- OPTION 1: LEARN FAULT (CPCB IV+) -->
+      <button type="button" class="hub-card card-learn" onclick="openLibrary()">
+        <div class="hub-top">
+          <div class="hub-icon">📚</div>
+          <span id="homeLibBadge" class="hub-badge">Offline Ready</span>
+        </div>
+        <div class="hub-title">Learn Fault (CPCB IV+)</div>
+        <p class="hub-sub">Search SPN &amp; FMI codes instantly and view step-by-step <strong>What To Do</strong> guidance. Works offline after first sync.</p>
+        <div class="hub-cta">Open CPCB IV+ Library →</div>
+      </button>
+
+      <!-- OPTION 2: STAFF LOGIN (LIVE WORK PORTAL) -->
+      <button type="button" class="hub-card card-work" onclick="openStaffPortal()">
+        <div class="hub-top">
+          <div class="hub-icon">⚡</div>
+          <span class="hub-badge">Stay Logged In</span>
+        </div>
+        <div class="hub-title">Staff Login — Start Work</div>
+        <p class="hub-sub">Open the live Railway Escort, Maintenance &amp; Admin Portal for trip logs, WhatsApp/Email fault alerts, and SOP checks.</p>
+        <div class="hub-cta">Open Live Portal →</div>
+      </button>
+    </div>
+
+    <details class="install-help">
+      <summary>📱 How to save this app icon to your phone ▾</summary>
+      <ul>
+        <li><strong>Android (Chrome):</strong> Tap the green <strong>Install</strong> button above, or tap <strong>⋮ (top-right) → Add to Home screen → Install</strong>.</li>
+        <li><strong>iPhone (Safari):</strong> Tap the <strong>Share</strong> icon at the bottom → <strong>Add to Home Screen → Add</strong>.</li>
+        <li><strong>Offline Tip:</strong> Open <em>Learn Fault (CPCB IV+)</em> once while online so all SPN/FMI codes save to your phone for zero-network stretches.</li>
+      </ul>
+    </details>
+  </div>
+
+  <!-- ==================== SCREEN 2: CPCB IV+ LEARN FAULT LIBRARY ==================== -->
+  <div id="libraryScreen" class="hidden">
+    <div class="lib-bar">
+      <button type="button" class="btn-lite" onclick="goHome()">← Back to Home</button>
+      <button type="button" id="syncBtn" class="btn-sync" onclick="syncLibraryFromServer(true)">↻ Sync Latest Codes</button>
+    </div>
+
+    <div class="search-card">
+      <input id="qSearch" class="search-input" type="search" placeholder="🔍 Search SPN, FMI, fault name, or 'air filter'..." oninput="resetAndRenderLib()">
+
+      <div class="spn-fmi-row">
+        <input id="qSpn" class="mini-input" type="text" inputmode="numeric" placeholder="Exact SPN (e.g. 132)" oninput="resetAndRenderLib()">
+        <input id="qFmi" class="mini-input" type="text" inputmode="numeric" placeholder="Exact FMI (e.g. 12)" oninput="resetAndRenderLib()">
+        <button type="button" class="btn-lite" style="padding:8px 10px;" onclick="clearLibFilters()">Clear</button>
+      </div>
+
+      <div class="chip-row">
+        <label class="filter-chip">
+          <input type="checkbox" id="chkHasTodo" onchange="resetAndRenderLib()">
+          <span>🛠️ Only codes with "What To do"</span>
+        </label>
+        <span id="libStats" class="meta-note">Loading...</span>
+      </div>
+    </div>
+
+    <div id="faultList" class="fault-list"></div>
+    <button type="button" id="loadMoreBtn" class="load-more-btn hidden" onclick="loadMoreCards()">Show More Codes ▾</button>
+  </div>
+
+</div>
+
+<script>
+  // =========================================================================
+  // ONLY 1 LINE TO EDIT: PASTE YOUR LIVE GOOGLE APPS SCRIPT /exec URL BELOW
+  // =========================================================================
+  const PORTAL_EXEC_URL = "https://script.google.com/macros/s/AKfycbykxput64vvHCcBGb7x799lxzK8J9Cwu8GoK51eB9rY3H37KlrT9z68hrejkwLgnSxSLQ/exec";
+
+  const LIB_CACHE_KEY = "cpcb4_pwa_cache_v1";
+  const PAGE_SIZE = 50;
+
+  let LIB_ITEMS = [];
+  let LIB_UPDATED_AT = "";
+  let VISIBLE_LIMIT = PAGE_SIZE;
+  let DEFERRED_PROMPT = null;
+
+  function escHtml(v) {
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function isConfigured() {
+    return PORTAL_EXEC_URL &&
+      PORTAL_EXEC_URL.startsWith("https://script.google.com/") &&
+      !PORTAL_EXEC_URL.includes("PASTE_YOUR_APPS_SCRIPT");
+  }
+
+  function updateOnlineBadge() {
+    const el = document.getElementById("netBadge");
+    if (navigator.onLine) {
+      el.textContent = "● Online";
+      el.classList.remove("is-offline");
+    } else {
+      el.textContent = "● Offline Mode";
+      el.classList.add("is-offline");
+    }
+  }
+
+  function loadCachedLibrary() {
+    try {
+      const raw = localStorage.getItem(LIB_CACHE_KEY);
+      if (!raw) return false;
+      const obj = JSON.parse(raw);
+      if (obj && Array.isArray(obj.items)) {
+        LIB_ITEMS = obj.items;
+        LIB_UPDATED_AT = obj.updatedAt || "";
+        updateHomeLibBadge();
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function saveCachedLibrary(items, updatedAt) {
+    LIB_ITEMS = items;
+    LIB_UPDATED_AT = updatedAt || "";
+    try {
+      localStorage.setItem(LIB_CACHE_KEY, JSON.stringify({
+        items: items,
+        updatedAt: LIB_UPDATED_AT,
+        savedTs: Date.now()
+      }));
+    } catch (e) {}
+    updateHomeLibBadge();
+  }
+
+  function updateHomeLibBadge() {
+    const el = document.getElementById("homeLibBadge");
+    if (!el) return;
+    el.textContent = LIB_ITEMS.length > 0
+      ? `${LIB_ITEMS.length} Codes • Offline Ready`
+      : "Tap to Sync Codes";
+  }
+
+  function openStaffPortal() {
+    if (!isConfigured()) {
+      alert("Please paste your live Google Apps Script /exec URL into index.html on GitHub first.");
+      return;
+    }
+    window.location.href = PORTAL_EXEC_URL;
+  }
+
+  function openLibrary() {
+    document.getElementById("homeScreen").classList.add("hidden");
+    document.getElementById("libraryScreen").classList.remove("hidden");
+    VISIBLE_LIMIT = PAGE_SIZE;
+
+    if (LIB_ITEMS.length > 0) {
+      renderLibraryList();
+      // Quietly refresh in background if online
+      if (navigator.onLine && isConfigured()) syncLibraryFromServer(false);
+    } else {
+      syncLibraryFromServer(false);
+    }
+  }
+
+  function goHome() {
+    document.getElementById("libraryScreen").classList.add("hidden");
+    document.getElementById("homeScreen").classList.remove("hidden");
+  }
+
+  async function syncLibraryFromServer(forceRefresh) {
+    const syncBtn = document.getElementById("syncBtn");
+    const statsEl = document.getElementById("libStats");
+
+    if (!isConfigured()) {
+      statsEl.textContent = "Not linked yet";
+      document.getElementById("faultList").innerHTML =
+        `<div class="empty-box">Paste your live Apps Script <code>/exec</code> URL into <code>index.html</code> to load your CPCB4_Library sheet.</div>`;
+      return;
+    }
+
+    if (!navigator.onLine) {
+      if (LIB_ITEMS.length > 0) {
+        renderLibraryList();
+      } else {
+        statsEl.textContent = "Offline — no cached codes yet";
+        document.getElementById("faultList").innerHTML =
+          `<div class="empty-box">You are offline. Connect to internet once and tap <strong>Sync Latest Codes</strong> to save all CPCB IV+ codes on this phone.</div>`;
+      }
+      return;
+    }
+
+    syncBtn.disabled = true;
+    syncBtn.textContent = "Syncing...";
+    if (LIB_ITEMS.length === 0) {
+      statsEl.textContent = "Loading CPCB4_Library...";
+      document.getElementById("faultList").innerHTML =
+        `<div class="empty-box">⏳ Fetching latest CPCB IV+ fault codes from your Google Sheet...</div>`;
+    }
+
+    try {
+      const sep = PORTAL_EXEC_URL.includes("?") ? "&" : "?";
+      const url = PORTAL_EXEC_URL + sep + "action=cpcb4" + (forceRefresh ? "&refresh=1" : "");
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if (!data || !data.ok || !Array.isArray(data.items)) {
+        throw new Error((data && data.error) || "Invalid response from CPCB4_Library feed");
+      }
+      saveCachedLibrary(data.items, data.updatedAt || "");
+      renderLibraryList();
+    } catch (err) {
+      if (LIB_ITEMS.length > 0) {
+        renderLibraryList();
+      } else {
+        statsEl.textContent = "Sync failed";
+        document.getElementById("faultList").innerHTML =
+          `<div class="empty-box">⚠️ Could not load CPCB4_Library right now.<br><small>${escHtml(err.message)}</small><br><br>Make sure you deployed <strong>Code.gs v2.6</strong> as a New Version and ran <code>testCpcb4Connection</code> once.</div>`;
+      }
+    } finally {
+      syncBtn.disabled = false;
+      syncBtn.textContent = "↻ Sync Latest Codes";
+    }
+  }
+
+  function clearLibFilters() {
+    document.getElementById("qSearch").value = "";
+    document.getElementById("qSpn").value = "";
+    document.getElementById("qFmi").value = "";
+    document.getElementById("chkHasTodo").checked = false;
+    resetAndRenderLib();
+  }
+
+  function resetAndRenderLib() {
+    VISIBLE_LIMIT = PAGE_SIZE;
+    renderLibraryList();
+  }
+
+  function getFilteredItems() {
+    const q = document.getElementById("qSearch").value.trim().toLowerCase();
+    const qSpn = document.getElementById("qSpn").value.trim();
+    const qFmi = document.getElementById("qFmi").value.trim();
+    const onlyTodo = document.getElementById("chkHasTodo").checked;
+
+    return LIB_ITEMS.filter((it) => {
+      const spn = String(it.spn || "").trim();
+      const fmi = String(it.fmi || "").trim();
+      const desc = String(it.desc || "");
+      const todo = String(it.whatToDo || "");
+
+      if (qSpn && spn !== qSpn) return false;
+      if (qFmi && fmi !== qFmi) return false;
+      if (onlyTodo && !todo.trim()) return false;
+
+      if (q) {
+        const hay = `${spn} ${fmi} ${desc} ${todo} ${it.group || ""} ${it.causes || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderLibraryList() {
+    const filtered = getFilteredItems();
+    const statsEl = document.getElementById("libStats");
+    const listEl = document.getElementById("faultList");
+    const moreBtn = document.getElementById("loadMoreBtn");
+
+    const syncTag = LIB_UPDATED_AT ? ` • Synced ${LIB_UPDATED_AT}` : "";
+    statsEl.textContent = `Showing ${Math.min(filtered.length, VISIBLE_LIMIT)} of ${filtered.length} codes${syncTag}`;
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="empty-box">No matching CPCB IV+ fault codes found. Try clearing filters or searching another SPN/keyword.</div>`;
+      moreBtn.classList.add("hidden");
+      return;
+    }
+
+    const slice = filtered.slice(0, VISIBLE_LIMIT);
+    listEl.innerHTML = slice.map((it) => {
+      const todoTxt = String(it.whatToDo || "").trim();
+      const lampHtml = it.lamp ? `<span class="pill-lamp">${escHtml(it.lamp)}</span>` : "";
+      const todoHtml = todoTxt
+        ? `<div class="fc-todo">
+             <div class="fc-todo-lbl">🛠️ What To Do</div>
+             <div class="fc-todo-txt">${escHtml(todoTxt)}</div>
+           </div>`
+        : `<div class="fc-todo-empty">What To Do guidance not added yet for this code.</div>`;
+
+      return `
+        <div class="fault-card">
+          <div class="fc-badges">
+            <span class="pill-spn">SPN ${escHtml(it.spn)}</span>
+            <span class="pill-fmi">FMI ${escHtml(it.fmi || "-")}</span>
+            ${lampHtml}
+          </div>
+          <div class="fc-desc">${escHtml(it.desc || "Unnamed Fault")}</div>
+          ${todoHtml}
+        </div>
+      `;
+    }).join("");
+
+    if (filtered.length > VISIBLE_LIMIT) {
+      moreBtn.classList.remove("hidden");
+      moreBtn.textContent = `Show More (${filtered.length - VISIBLE_LIMIT} remaining) ▾`;
+    } else {
+      moreBtn.classList.add("hidden");
+    }
+  }
+
+  function loadMoreCards() {
+    VISIBLE_LIMIT += PAGE_SIZE;
+    renderLibraryList();
+  }
+
+  // PWA Install Prompt Handling
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    DEFERRED_PROMPT = e;
+    document.getElementById("installBanner").classList.remove("hidden");
+  });
+
+  window.addEventListener("appinstalled", () => {
+    DEFERRED_PROMPT = null;
+    document.getElementById("installBanner").classList.add("hidden");
+  });
+
+  async function triggerPwaInstall() {
+    if (!DEFERRED_PROMPT) return;
+    DEFERRED_PROMPT.prompt();
+    await DEFERRED_PROMPT.userChoice;
+    DEFERRED_PROMPT = null;
+    document.getElementById("installBanner").classList.add("hidden");
+  }
+
+  // Init
+  window.addEventListener("online", updateOnlineBadge);
+  window.addEventListener("offline", updateOnlineBadge);
+
+  window.addEventListener("DOMContentLoaded", () => {
+    updateOnlineBadge();
+    if (!isConfigured()) {
+      document.getElementById("configWarn").classList.remove("hidden");
+    }
+    loadCachedLibrary();
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  });
+</script>
+</body>
+</html>
