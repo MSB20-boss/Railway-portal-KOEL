@@ -16,7 +16,7 @@
     // =========================================================================
     // ONLY 1 LINE TO EDIT (LINE 19): PASTE YOUR LIVE APPS SCRIPT /exec URL HERE
     // =========================================================================
-    const PORTAL_EXEC_URL = "https://script.google.com/macros/s/AKfycbykxput64vvHCcBGb7x799lxzK8J9Cwu8GoK51eB9rY3H37KlrT9z68hrejkwLgnSxSLQ/exec";
+    const PORTAL_EXEC_URL = "PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE";
   </script>
 
   <style>
@@ -378,7 +378,7 @@
     <button type="button" class="install-btn" onclick="triggerPwaInstall()">Install</button>
   </div>
 
-  <!-- SETUP REMINDER (AUTO-HIDDEN ONCE /exec URL IS PASTED ON LINE 20) -->
+  <!-- SETUP REMINDER (AUTO-HIDDEN ONCE /exec URL IS PASTED ON LINE 19) -->
   <div id="configWarn" class="warn-banner hidden">
     <strong>Setup Pending:</strong> Edit <code>index.html</code> on GitHub (Line 19) and replace
     <code>PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE</code> with your live Google Apps Script <code>/exec</code> URL.
@@ -393,42 +393,17 @@
     </div>
 
     <div class="hub-grid">
-      <!-- OPTION 1: LEARN FAULT (CPCB IV+) -->
-      <button type="button" class="aurora-card is-learn" onclick="openLibrary()">
+      <!-- OPTION 1: STAFF LOGIN (LIVE PORTAL — TOP TEAL/CYAN CARD) -->
+      <button type="button" class="aurora-card is-learn" onclick="openStaffPortal()">
         <div class="card-top">
-          <span class="mod-code">01 // DIAGNOSTIC LIBRARY</span>
-          <span id="homeLibBadge" class="badge-pill">OFFLINE READY</span>
-        </div>
-        <div class="card-body">
-          <div class="orb" aria-hidden="true">
-            <svg viewBox="0 0 64 64">
-              <circle class="orb-ring" cx="32" cy="32" r="26" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="14 8 4 8"/>
-              <circle cx="32" cy="32" r="19" fill="none" stroke="rgba(52,211,153,0.45)" stroke-width="1.2"/>
-            </svg>
-            <span class="orb-txt">SPN<br>FMI</span>
-          </div>
-          <div>
-            <h2 class="card-title">Learn Fault (CPCB IV+)</h2>
-            <p class="card-desc">Search SPN &amp; FMI codes instantly with step-by-step <strong>What To Do</strong> actions. Works offline after first sync.</p>
-          </div>
-        </div>
-        <div class="card-cta">
-          <span>Open CPCB IV+ Library</span>
-          <span>→</span>
-        </div>
-      </button>
-
-      <!-- OPTION 2: STAFF LOGIN (LIVE PORTAL) -->
-      <button type="button" class="aurora-card is-work" onclick="openStaffPortal()">
-        <div class="card-top">
-          <span class="mod-code">02 // LIVE FIELD PORTAL</span>
+          <span class="mod-code">01 // LIVE FIELD PORTAL</span>
           <span class="badge-pill">STAY LOGGED IN</span>
         </div>
         <div class="card-body">
           <div class="orb" aria-hidden="true">
             <svg viewBox="0 0 64 64">
-              <polygon class="orb-ring" points="32,6 54,19 54,45 32,58 10,45 10,19" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="12 6"/>
-              <circle cx="32" cy="32" r="18" fill="none" stroke="rgba(34,211,238,0.45)" stroke-width="1.2"/>
+              <polygon class="orb-ring" points="32,6 54,19 54,45 32,58 10,45 10,19" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="12 6"/>
+              <circle cx="32" cy="32" r="18" fill="none" stroke="rgba(52,211,153,0.45)" stroke-width="1.2"/>
             </svg>
             <span class="orb-txt">LIVE<br>OPS</span>
           </div>
@@ -439,6 +414,31 @@
         </div>
         <div class="card-cta">
           <span>Open Live Portal</span>
+          <span>→</span>
+        </div>
+      </button>
+
+      <!-- OPTION 2: LEARN FAULT (CPCB IV+ — BOTTOM BLUE/VIOLET + WHITE TEXT CARD) -->
+      <button type="button" class="aurora-card is-work" onclick="openLibrary()">
+        <div class="card-top">
+          <span class="mod-code">02 // DIAGNOSTIC LIBRARY</span>
+          <span id="homeLibBadge" class="badge-pill">OFFLINE READY</span>
+        </div>
+        <div class="card-body">
+          <div class="orb" aria-hidden="true">
+            <svg viewBox="0 0 64 64">
+              <circle class="orb-ring" cx="32" cy="32" r="26" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="14 8 4 8"/>
+              <circle cx="32" cy="32" r="19" fill="none" stroke="rgba(34,211,238,0.45)" stroke-width="1.2"/>
+            </svg>
+            <span class="orb-txt">SPN<br>FMI</span>
+          </div>
+          <div>
+            <h2 class="card-title">Learn Fault (CPCB IV+)</h2>
+            <p class="card-desc">Search SPN &amp; FMI codes instantly with step-by-step <strong>What To Do</strong> actions. Works offline after first sync.</p>
+          </div>
+        </div>
+        <div class="card-cta">
+          <span>Open CPCB IV+ Library</span>
           <span>→</span>
         </div>
       </button>
