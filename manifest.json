@@ -1,13 +1,13 @@
 {
-  "name": "KOEL Railway Power Car Portal",
+  "name": "KOEL Rail Ops \u2014 Spatial Aurora",
   "short_name": "KOEL Rail",
   "description": "CPCB IV+ Fault Code Intelligence & Live Railway Escort/Maintenance Portal",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#060b18",
-  "theme_color": "#060b18",
+  "background_color": "#070b1a",
+  "theme_color": "#070b1a",
   "icons": [
     {
       "src": "./icon-192.png",
