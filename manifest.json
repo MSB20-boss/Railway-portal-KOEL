@@ -1,13 +1,13 @@
 {
-  "name": "Railway Escort & Maintenance Portal",
-  "short_name": "Rail Portal",
-  "description": "CPCB IV+ Fault Code Learning Library & Live Railway Escort/Maintenance Portal",
+  "name": "KOEL Railway Power Car Portal",
+  "short_name": "KOEL Rail",
+  "description": "CPCB IV+ Fault Code Intelligence & Live Railway Escort/Maintenance Portal",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f1f5f9",
-  "theme_color": "#1e3a8a",
+  "background_color": "#060b18",
+  "theme_color": "#060b18",
   "icons": [
     {
       "src": "./icon-192.png",
