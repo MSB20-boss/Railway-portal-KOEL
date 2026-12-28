@@ -1,6 +1,5 @@
-// Railway Portal PWA Service Worker (v1.0)
-// Caches the GitHub Pages shell so Home & Learn Fault work offline
-const CACHE_NAME = "rail-portal-pwa-v1";
+// KOEL Railway Portal PWA Service Worker (v3.0 — Sci-Fi HUD)
+const CACHE_NAME = "rail-portal-pwa-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -11,7 +10,9 @@ const APP_SHELL = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(APP_SHELL.map((url) => cache.add(url)))
+    )
   );
   self.skipWaiting();
 });
@@ -30,10 +31,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-  // Let Apps Script & external links go straight to network
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML so updates appear immediately when online, cache fallback when offline
   if (req.mode === "navigate" || req.destination === "document") {
     event.respondWith(
       fetch(req)
@@ -47,7 +46,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first for static assets (manifest, icons)
   event.respondWith(
     caches.match(req).then((cached) => cached || fetch(req))
   );
