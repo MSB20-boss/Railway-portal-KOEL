@@ -3,328 +3,790 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Railway Escort &amp; Maintenance Portal</title>
-  <meta name="theme-color" content="#1e3a8a">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Rail Portal">
+  <title>KOEL // HUD RAIL OPS</title>
+  <meta name="theme-color" content="#030712">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="KOEL Rail">
   <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/png" href="./icon-192.png">
+  <!-- Inline SVG HUD favicon (never 404s) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='12,4 52,4 60,12 60,52 52,60 12,60 4,52 4,12' fill='%23030712' stroke='%2300f0ff' stroke-width='2.5'/%3E%3Ctext x='32' y='39' text-anchor='middle' font-family='monospace' font-weight='900' font-size='21' fill='%2300f0ff'%3EK%2FR%3C/text%3E%3C/svg%3E">
   <link rel="apple-touch-icon" href="./icon-192.png">
+
+  <script>
+    // =========================================================================
+    // ONLY 1 LINE TO EDIT (LINE 20): PASTE YOUR LIVE APPS SCRIPT /exec URL HERE
+    // =========================================================================
+    const PORTAL_EXEC_URL = "PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE";
+  </script>
+
   <style>
+    :root {
+      --void: #030712;
+      --hud-bg: rgba(6, 16, 34, 0.78);
+      --hud-bg-strong: rgba(8, 22, 46, 0.90);
+      --cyan: #00f0ff;
+      --cyan-dim: rgba(0, 240, 255, 0.25);
+      --cyan-glow: rgba(0, 240, 255, 0.45);
+      --arc: #3b82f6;
+      --arc-bright: #60a5fa;
+      --arc-glow: rgba(59, 130, 246, 0.50);
+      --emerald: #10f5a0;
+      --amber: #ffb800;
+      --danger: #ff3b5c;
+      --text: #ecfeff;
+      --muted: #7ea3be;
+      --mono: ui-monospace, "Cascadia Code", "Fira Code", Menlo, Consolas, monospace;
+      --sans: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: #f1f5f9;
-      color: #0f172a;
+      min-height: 100vh;
+      font-family: var(--sans);
+      background: var(--void);
+      color: var(--text);
+      overflow-x: hidden;
       -webkit-tap-highlight-color: transparent;
     }
+
     .hidden { display: none !important; }
 
-    /* Top App Header */
+    /* ==================== LIVE SCI-FI CANVAS + CRT OVERLAY ==================== */
+    #hudCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .crt-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(0, 240, 255, 0.11) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 90%, rgba(59, 130, 246, 0.14) 0%, transparent 50%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 240, 255, 0.025) 0px,
+          rgba(0, 240, 255, 0.025) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+    }
+
+    /* ==================== KEYFRAMES ==================== */
+    @keyframes spinCW {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+    @keyframes spinCCW {
+      from { transform: rotate(360deg); }
+      to   { transform: rotate(0deg); }
+    }
+    @keyframes holoScanY {
+      0%   { top: -25%; opacity: 0; }
+      15%  { opacity: 0.75; }
+      85%  { opacity: 0.75; }
+      100% { top: 115%; opacity: 0; }
+    }
+    @keyframes beamSweepX {
+      0%   { transform: translateX(-120%) skewX(-24deg); }
+      100% { transform: translateX(320%) skewX(-24deg); }
+    }
+    @keyframes hudPulse {
+      0%, 100% { opacity: 1; filter: drop-shadow(0 0 6px var(--cyan)); }
+      50%      { opacity: 0.55; filter: drop-shadow(0 0 2px var(--cyan)); }
+    }
+    @keyframes eqBar {
+      0%, 100% { transform: scaleY(0.28); }
+      50%      { transform: scaleY(1); }
+    }
+    @keyframes hudEnter {
+      0%   { opacity: 0; transform: translateY(18px) scale(0.98); filter: blur(4px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    @keyframes glitchFlicker {
+      0%, 92%, 100% { opacity: 1; text-shadow: 0 0 12px rgba(0, 240, 255, 0.55); }
+      94%           { opacity: 0.82; text-shadow: -2px 0 #ff3b5c, 2px 0 #00f0ff; }
+      96%           { opacity: 1; text-shadow: 2px 0 #3b82f6, -2px 0 #00f0ff; }
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -48; }
+    }
+
+    /* ==================== HUD TOPBAR ==================== */
     .topbar {
-      position: sticky; top: 0; z-index: 20;
-      background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%);
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(3, 7, 18, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(0, 240, 255, 0.28);
+      padding: 11px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      overflow: hidden;
+    }
+    .topbar::after {
+      content: "";
+      position: absolute; bottom: 0; left: 0;
+      width: 34%; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), #ffffff, var(--arc), transparent);
+      animation: beamSweepX 4.2s linear infinite;
+    }
+
+    .brand-hud { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .brand-title {
+      font-family: var(--mono);
+      font-size: 16px; font-weight: 900; letter-spacing: 2.2px;
       color: #ffffff;
-      padding: 14px 16px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+      animation: glitchFlicker 7s infinite;
+      white-space: nowrap;
     }
-    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .topbar-logo {
-      width: 34px; height: 34px; border-radius: 9px;
-      background: rgba(255,255,255,0.16);
-      display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0;
+    .brand-title span { color: var(--cyan); }
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 10px; letter-spacing: 1.5px; color: var(--muted);
+      text-transform: uppercase;
     }
-    .topbar h1 { margin: 0; font-size: 16.5px; font-weight: 800; line-height: 1.2; }
-    .topbar .sub { font-size: 11px; opacity: 0.85; font-weight: 600; }
-    .status-dot {
-      font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
-      background: rgba(255,255,255,0.18); color: #ffffff; white-space: nowrap;
-    }
-    .status-dot.is-offline { background: #fef3c7; color: #92400e; }
 
-    .wrap { max-width: 640px; margin: 0 auto; padding: 16px 14px 36px; }
+    .hud-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .hud-clock {
+      font-family: var(--mono);
+      font-size: 11px; font-weight: 800; letter-spacing: 1px;
+      color: var(--cyan);
+      padding: 4px 8px;
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      background: rgba(0, 240, 255, 0.06);
+      clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+    }
 
-    /* Install Banner */
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--mono);
+      font-size: 10.5px; font-weight: 900; letter-spacing: 1px;
+      padding: 5px 10px;
+      border: 1px solid rgba(16, 245, 160, 0.45);
+      background: rgba(16, 245, 160, 0.10);
+      color: var(--emerald);
+      clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+    }
+    .status-pill .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+      animation: hudPulse 1.6s infinite;
+    }
+    .status-pill.is-offline {
+      border-color: rgba(255, 184, 0, 0.55);
+      background: rgba(255, 184, 0, 0.12);
+      color: var(--amber);
+    }
+    .status-pill.is-offline .dot {
+      background: var(--amber); box-shadow: 0 0 8px var(--amber); animation: none;
+    }
+
+    /* ==================== MAIN WRAPPER ==================== */
+    .wrap {
+      position: relative; z-index: 5;
+      max-width: 740px; margin: 0 auto;
+      padding: 18px 15px 46px;
+    }
+
+    /* ==================== HERO TELEMETRY HEADER ==================== */
+    .hero-hud {
+      margin-bottom: 18px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--cyan);
+      background: linear-gradient(90deg, rgba(0, 240, 255, 0.08) 0%, rgba(3, 7, 18, 0) 90%);
+      animation: hudEnter 0.45s ease both;
+    }
+    .hero-kicker {
+      font-family: var(--mono);
+      font-size: 10.5px; font-weight: 800; letter-spacing: 2.2px;
+      color: var(--cyan);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .hero-kicker::before {
+      content: ""; width: 18px; height: 2px; background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+    .hero-title {
+      margin: 5px 0 4px;
+      font-size: clamp(22px, 5.2vw, 31px);
+      font-weight: 900; letter-spacing: 1px; text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 0 22px rgba(0, 240, 255, 0.35);
+      line-height: 1.12;
+    }
+    .hero-sub {
+      margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45;
+    }
+    .tele-row {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+    }
+    .tele-tag {
+      font-family: var(--mono);
+      font-size: 10px; font-weight: 800; letter-spacing: 1px;
+      padding: 3px 9px;
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      background: rgba(6, 18, 38, 0.72);
+      color: #a5d8eb;
+    }
+    .tele-tag b { color: var(--cyan); }
+
+    /* ==================== INSTALL & CONFIG BANNERS ==================== */
     .install-banner {
-      background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
-      border: 1.5px solid #6ee7b7; border-radius: 14px;
-      padding: 12px 14px; margin-bottom: 14px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      position: relative; overflow: hidden;
+      background: linear-gradient(135deg, rgba(6, 78, 59, 0.72) 0%, rgba(8, 47, 73, 0.78) 100%);
+      border: 1px solid rgba(16, 245, 160, 0.55);
+      padding: 13px 15px; margin-bottom: 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+      animation: hudEnter 0.4s ease both;
     }
-    .install-banner strong { font-size: 13.5px; color: #065f46; display: block; }
-    .install-banner span { font-size: 12px; color: #047857; }
+    .install-banner strong {
+      display: block; font-family: var(--mono); font-size: 13px; letter-spacing: 1px; color: var(--emerald);
+    }
+    .install-banner span { font-size: 12px; color: #d1fae5; }
     .install-btn {
-      background: #059669; color: #ffffff; border: none; border-radius: 10px;
-      padding: 9px 14px; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap;
+      background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+      color: #ffffff; border: 1px solid var(--emerald);
+      padding: 9px 16px; font-family: var(--mono); font-size: 12px; font-weight: 900;
+      letter-spacing: 1px; text-transform: uppercase; cursor: pointer; white-space: nowrap;
+      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+      box-shadow: 0 0 18px rgba(16, 245, 160, 0.35);
     }
 
-    /* Setup Warning Banner (shown only until user pastes /exec URL) */
     .warn-banner {
-      background: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b;
-      border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: 13px; line-height: 1.45;
+      background: rgba(127, 29, 29, 0.52);
+      border: 1px solid rgba(255, 59, 92, 0.65);
+      color: #fecdd3; padding: 12px 14px; margin-bottom: 16px;
+      font-size: 12.5px; line-height: 1.5;
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    }
+    .warn-banner code {
+      background: rgba(0, 0, 0, 0.45); padding: 2px 6px; color: var(--amber); font-family: var(--mono);
     }
 
-    /* 2-Option Home Hub Cards */
-    .welcome-title { font-size: 19px; font-weight: 900; color: #0f172a; margin: 4px 0 4px; }
-    .welcome-desc  { font-size: 13.5px; color: #475569; margin: 0 0 16px; }
+    /* ==================== SCI-FI MOVIE HUD MODULES (REPLACES CARDS) ==================== */
+    .hud-stack {
+      display: flex; flex-direction: column; gap: 18px;
+    }
 
-    .hub-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
-    .hub-card {
-      background: #ffffff; border-radius: 16px; padding: 18px 16px;
-      border: 1.5px solid #cbd5e1;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-      display: flex; flex-direction: column; gap: 10px;
-      text-align: left; width: 100%; cursor: pointer;
-      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    .hud-module-shell {
+      position: relative;
+      padding: 1.5px; /* acts as neon chamfered border */
+      clip-path: polygon(22px 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%, 0 22px);
+      transition: transform 0.22s ease, filter 0.22s ease;
+      animation: hudEnter 0.55s ease both;
     }
-    .hub-card:active { transform: scale(0.99); }
-    .hub-card.card-learn {
-      border-left: 6px solid #0f766e;
-      background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%);
-    }
-    .hub-card.card-work {
-      border-left: 6px solid #1e3a8a;
-      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
-    }
-    .hub-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .hub-icon {
-      width: 48px; height: 48px; border-radius: 13px;
-      display: flex; align-items: center; justify-content: center; font-size: 25px; flex-shrink: 0;
-    }
-    .card-learn .hub-icon { background: #ccfbf1; }
-    .card-work  .hub-icon { background: #dbeafe; }
-    .hub-badge {
-      font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
-    }
-    .card-learn .hub-badge { background: #ccfbf1; color: #115e59; }
-    .card-work  .hub-badge { background: #dbeafe; color: #1e40af; }
-    .hub-title { font-size: 18px; font-weight: 900; color: #0f172a; margin: 2px 0 0; }
-    .hub-sub   { font-size: 13px; color: #475569; line-height: 1.45; margin: 0; }
-    .hub-cta {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      margin-top: 4px; padding: 11px 14px; border-radius: 10px;
-      font-size: 14.5px; font-weight: 800; color: #ffffff;
-    }
-    .card-learn .hub-cta { background: #0f766e; }
-    .card-work  .hub-cta { background: #1e3a8a; }
+    .hud-module-shell:nth-child(2) { animation-delay: 0.12s; }
 
-    /* Help Box */
-    .install-help {
-      margin-top: 18px; background: #ffffff; border: 1px solid #cbd5e1;
-      border-radius: 12px; padding: 12px 14px; font-size: 12.5px; color: #334155;
+    .hud-module-shell.mod-cyan {
+      background: linear-gradient(135deg, var(--cyan) 0%, rgba(0, 240, 255, 0.22) 42%, rgba(16, 245, 160, 0.45) 100%);
+      filter: drop-shadow(0 0 14px rgba(0, 240, 255, 0.18));
     }
-    .install-help summary { font-weight: 800; cursor: pointer; color: #1e3a8a; }
-    .install-help ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.55; }
+    .hud-module-shell.mod-arc {
+      background: linear-gradient(135deg, var(--arc-bright) 0%, rgba(59, 130, 246, 0.25) 45%, rgba(129, 140, 248, 0.6) 100%);
+      filter: drop-shadow(0 0 14px rgba(59, 130, 246, 0.22));
+    }
 
-    /* Learn Fault Library Screen */
+    .hud-module-shell:hover { transform: translateY(-3px); }
+    .hud-module-shell.mod-cyan:hover { filter: drop-shadow(0 0 22px rgba(0, 240, 255, 0.42)); }
+    .hud-module-shell.mod-arc:hover  { filter: drop-shadow(0 0 22px rgba(96, 165, 250, 0.48)); }
+    .hud-module-shell:active { transform: scale(0.99); }
+
+    .hud-module {
+      position: relative;
+      width: 100%;
+      border: none;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      padding: 18px 18px 16px;
+      background: linear-gradient(145deg, rgba(5, 14, 31, 0.94) 0%, rgba(9, 23, 48, 0.88) 100%);
+      clip-path: polygon(21px 0, 100% 0, 100% calc(100% - 21px), calc(100% - 21px) 100%, 0 100%, 0 21px);
+      overflow: hidden;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+
+    /* Moving vertical holographic laser sweep inside each HUD panel */
+    .hud-module::before {
+      content: "";
+      position: absolute; left: 0; right: 0; height: 28%;
+      top: -30%;
+      pointer-events: none;
+      animation: holoScanY 4.6s linear infinite;
+    }
+    .mod-cyan .hud-module::before {
+      background: linear-gradient(180deg, transparent, rgba(0, 240, 255, 0.10), rgba(0, 240, 255, 0.24), transparent);
+    }
+    .mod-arc .hud-module::before {
+      background: linear-gradient(180deg, transparent, rgba(96, 165, 250, 0.10), rgba(96, 165, 250, 0.26), transparent);
+      animation-delay: 2.1s;
+    }
+
+    /* Corner HUD brackets */
+    .corner {
+      position: absolute; width: 12px; height: 12px; pointer-events: none;
+    }
+    .c-tr { top: 8px; right: 8px; border-top: 2px solid; border-right: 2px solid; }
+    .c-bl { bottom: 8px; left: 8px; border-bottom: 2px solid; border-left: 2px solid; }
+    .mod-cyan .corner { border-color: rgba(0, 240, 255, 0.75); }
+    .mod-arc  .corner { border-color: rgba(96, 165, 250, 0.80); }
+
+    /* Top Telemetry Strip inside module */
+    .mod-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      padding-bottom: 9px;
+      position: relative; z-index: 2;
+    }
+    .mod-id {
+      font-family: var(--mono);
+      font-size: 11px; font-weight: 900; letter-spacing: 1.8px; text-transform: uppercase;
+    }
+    .mod-cyan .mod-id { color: var(--cyan); }
+    .mod-arc  .mod-id { color: var(--arc-bright); }
+
+    .mod-pill {
+      font-family: var(--mono);
+      font-size: 10px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase;
+      padding: 3px 9px;
+      clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+    }
+    .mod-cyan .mod-pill {
+      background: rgba(0, 240, 255, 0.14); color: var(--cyan); border: 1px solid rgba(0, 240, 255, 0.45);
+    }
+    .mod-arc .mod-pill {
+      background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(96, 165, 250, 0.5);
+    }
+
+    /* Main HUD Content Grid: Animated SVG Core + Tactical Typography */
+    .mod-body {
+      display: grid;
+      grid-template-columns: 82px 1fr;
+      gap: 15px;
+      align-items: center;
+      position: relative; z-index: 2;
+    }
+
+    .holo-core {
+      width: 82px; height: 82px;
+      display: flex; align-items: center; justify-content: center;
+      position: relative; flex-shrink: 0;
+    }
+    .holo-core svg { width: 82px; height: 82px; overflow: visible; }
+    .ring-cw  { transform-origin: 50px 50px; animation: spinCW 11s linear infinite; }
+    .ring-ccw { transform-origin: 50px 50px; animation: spinCCW 7.5s linear infinite; }
+    .ring-fast { transform-origin: 50px 50px; animation: spinCW 4.2s linear infinite; }
+    .core-flow { stroke-dasharray: 8 8; animation: dashFlow 2.2s linear infinite; }
+
+    .core-center-txt {
+      position: absolute;
+      font-family: var(--mono);
+      font-size: 11px; font-weight: 900; letter-spacing: 0.8px;
+      text-align: center; line-height: 1.1;
+    }
+    .mod-cyan .core-center-txt { color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
+    .mod-arc  .core-center-txt { color: #93c5fd; text-shadow: 0 0 10px var(--arc-bright); }
+
+    .mod-info { min-width: 0; }
+    .mod-title {
+      font-size: clamp(18px, 4.4vw, 22px);
+      font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase;
+      color: #ffffff; margin: 0 0 5px; line-height: 1.18;
+    }
+    .mod-cyan .mod-title { text-shadow: 0 0 14px rgba(0, 240, 255, 0.38); }
+    .mod-arc  .mod-title { text-shadow: 0 0 14px rgba(96, 165, 250, 0.42); }
+
+    .mod-desc {
+      margin: 0; font-size: 13px; color: #b6d0e2; line-height: 1.48;
+    }
+    .mod-desc strong { color: #ffffff; }
+
+    /* Animated Equalizer / Signal Bars + Action Trigger Footer */
+    .mod-footer {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      position: relative; z-index: 2;
+      padding-top: 2px;
+    }
+
+    .eq-bars {
+      display: flex; align-items: flex-end; gap: 3px; height: 22px; flex-shrink: 0;
+    }
+    .eq-bars i {
+      display: block; width: 3px; height: 100%; border-radius: 1px;
+      transform-origin: bottom;
+      animation: eqBar 1.15s ease-in-out infinite;
+    }
+    .mod-cyan .eq-bars i { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+    .mod-arc  .eq-bars i { background: var(--arc-bright); box-shadow: 0 0 6px var(--arc-bright); }
+    .eq-bars i:nth-child(2) { animation-delay: 0.15s; height: 75%; }
+    .eq-bars i:nth-child(3) { animation-delay: 0.35s; height: 95%; }
+    .eq-bars i:nth-child(4) { animation-delay: 0.08s; height: 60%; }
+    .eq-bars i:nth-child(5) { animation-delay: 0.42s; height: 85%; }
+
+    .hud-trigger {
+      position: relative; overflow: hidden;
+      flex: 1;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 11px 16px;
+      font-family: var(--mono);
+      font-size: 12.5px; font-weight: 900; letter-spacing: 1.3px; text-transform: uppercase;
+      color: #ffffff;
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    }
+    .hud-trigger::after {
+      content: "";
+      position: absolute; top: 0; left: 0; width: 32%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+      animation: beamSweepX 3.4s ease-in-out infinite;
+    }
+    .mod-cyan .hud-trigger {
+      background: linear-gradient(90deg, rgba(8, 145, 178, 0.92), rgba(13, 148, 136, 0.92));
+      border: 1px solid rgba(0, 240, 255, 0.65);
+      box-shadow: inset 0 0 16px rgba(0, 240, 255, 0.25);
+    }
+    .mod-arc .hud-trigger {
+      background: linear-gradient(90deg, rgba(37, 99, 235, 0.92), rgba(79, 70, 229, 0.92));
+      border: 1px solid rgba(96, 165, 250, 0.72);
+      box-shadow: inset 0 0 16px rgba(96, 165, 250, 0.28);
+    }
+
+    /* ==================== INSTALL PROTOCOL DRAWER ==================== */
+    .hud-drawer {
+      margin-top: 18px;
+      background: rgba(6, 16, 34, 0.74);
+      border: 1px solid rgba(0, 240, 255, 0.24);
+      padding: 12px 15px;
+      clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+      font-size: 12.5px; color: #b6d0e2;
+      animation: hudEnter 0.65s ease both;
+    }
+    .hud-drawer summary {
+      font-family: var(--mono);
+      font-size: 11.5px; font-weight: 800; letter-spacing: 1.2px;
+      color: var(--cyan); cursor: pointer;
+      list-style: none; display: flex; justify-content: space-between; align-items: center;
+    }
+    .hud-drawer summary::-webkit-details-marker { display: none; }
+    .hud-drawer ul { margin: 10px 0 0; padding-left: 18px; line-height: 1.65; }
+    .hud-drawer strong { color: #ffffff; }
+
+    /* ==================== SCREEN 2: DIAGNOSTIC TERMINAL (LEARN FAULT) ==================== */
     .lib-bar {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      margin-bottom: 12px; flex-wrap: wrap;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      margin-bottom: 14px; flex-wrap: wrap;
     }
-    .btn-lite {
-      background: #ffffff; color: #1e3a8a; border: 1.5px solid #bfdbfe;
-      border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 800;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    .btn-hud-ghost {
+      background: rgba(8, 22, 46, 0.85); color: var(--cyan);
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      padding: 9px 14px; font-family: var(--mono);
+      font-size: 12px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase;
+      cursor: pointer;
+      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
     }
-    .btn-sync {
-      background: #0f766e; color: #ffffff; border: none;
-      border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 800;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    .btn-hud-sync {
+      background: linear-gradient(90deg, #0891b2, #0d9488); color: #ffffff;
+      border: 1px solid var(--cyan);
+      padding: 9px 15px; font-family: var(--mono);
+      font-size: 12px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase;
+      cursor: pointer;
+      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
     }
-    .btn-sync:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn-hud-sync:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .search-card {
-      background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 14px;
-      padding: 12px; margin-bottom: 12px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    .search-console {
+      background: var(--hud-bg-strong);
+      border: 1px solid rgba(0, 240, 255, 0.34);
+      padding: 14px; margin-bottom: 14px;
+      clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
     }
-    .search-input {
-      width: 100%; padding: 11px 12px; border-radius: 10px;
-      border: 1.5px solid #94a3b8; font-size: 15px; font-weight: 600;
-      color: #0f172a; background: #f8fafc; outline: none;
+    .search-input, .mini-input {
+      width: 100%;
+      font-family: var(--mono);
+      background: rgba(3, 7, 18, 0.88); color: #ffffff;
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      outline: none; transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
-    .search-input:focus { border-color: #0f766e; background: #ffffff; }
-
+    .search-input { padding: 12px 13px; font-size: 14px; font-weight: 700; }
+    .mini-input   { padding: 10px 11px; font-size: 13px; font-weight: 700; }
+    .search-input::placeholder, .mini-input::placeholder { color: #56748c; }
+    .search-input:focus, .mini-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.28);
+    }
     .spn-fmi-row {
-      display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;
-    }
-    .mini-input {
-      width: 100%; padding: 9px 10px; border-radius: 9px;
-      border: 1px solid #cbd5e1; font-size: 14px; font-weight: 700;
-      background: #f8fafc; color: #0f172a;
+      display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 9px;
     }
     .chip-row {
       display: flex; align-items: center; justify-content: space-between;
-      flex-wrap: wrap; gap: 8px; margin-top: 10px;
+      flex-wrap: wrap; gap: 8px; margin-top: 11px;
     }
     .filter-chip {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 12.5px; font-weight: 800; color: #0f766e;
-      background: #f0fdfa; border: 1.5px solid #99f6e4;
-      padding: 6px 11px; border-radius: 999px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px;
+      font-family: var(--mono); font-size: 11.5px; font-weight: 800; color: var(--cyan);
+      background: rgba(0, 240, 255, 0.08); border: 1px solid rgba(0, 240, 255, 0.35);
+      padding: 6px 11px; cursor: pointer;
     }
-    .filter-chip input { width: 16px; height: 16px; accent-color: #0f766e; margin: 0; }
-    .meta-note { font-size: 11.5px; color: #64748b; font-weight: 700; }
+    .filter-chip input { width: 15px; height: 15px; accent-color: var(--cyan); margin: 0; }
+    .meta-note { font-family: var(--mono); font-size: 11px; color: var(--muted); font-weight: 700; }
 
-    /* Fault Cards */
-    .fault-list { display: flex; flex-direction: column; gap: 10px; }
+    /* Fault Readout HUD Panels */
+    .fault-list { display: flex; flex-direction: column; gap: 11px; }
     .fault-card {
-      background: #ffffff; border: 1px solid #cbd5e1; border-left: 5px solid #0f766e;
-      border-radius: 12px; padding: 13px 14px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      background: var(--hud-bg-strong);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      border-left: 4px solid var(--cyan);
+      padding: 14px 15px;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
     }
-    .fc-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .fc-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
     .pill-spn {
-      background: #1e3a8a; color: #ffffff; font-size: 12px; font-weight: 900;
-      padding: 3px 9px; border-radius: 7px;
+      font-family: var(--mono); font-size: 12px; font-weight: 900;
+      background: rgba(59, 130, 246, 0.24); color: #93c5fd;
+      border: 1px solid rgba(96, 165, 250, 0.5); padding: 3px 9px;
     }
     .pill-fmi {
-      background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;
-      font-size: 12px; font-weight: 900; padding: 2px 9px; border-radius: 7px;
+      font-family: var(--mono); font-size: 12px; font-weight: 900;
+      background: rgba(255, 184, 0, 0.15); color: #fde68a;
+      border: 1px solid rgba(255, 184, 0, 0.45); padding: 3px 9px;
     }
     .pill-lamp {
-      background: #fee2e2; color: #991b1b; font-size: 11px; font-weight: 800;
-      padding: 2px 8px; border-radius: 999px;
+      font-family: var(--mono); font-size: 11px; font-weight: 800;
+      background: rgba(255, 59, 92, 0.2); color: #fda4af;
+      border: 1px solid rgba(255, 59, 92, 0.5); padding: 2px 8px;
     }
-    .fc-desc {
-      font-size: 15px; font-weight: 800; color: #0f172a; line-height: 1.35;
-    }
+    .fc-desc { font-size: 15.5px; font-weight: 800; color: #ffffff; line-height: 1.4; }
     .fc-todo {
-      margin-top: 9px; background: #ecfdf5; border: 1px solid #a7f3d0;
-      border-radius: 9px; padding: 9px 11px;
+      margin-top: 10px;
+      background: rgba(6, 78, 59, 0.36);
+      border: 1px solid rgba(16, 245, 160, 0.42);
+      padding: 10px 12px;
     }
     .fc-todo-lbl {
-      font-size: 11px; font-weight: 900; text-transform: uppercase;
-      letter-spacing: 0.4px; color: #065f46; margin-bottom: 3px;
+      font-family: var(--mono); font-size: 10.5px; font-weight: 900;
+      letter-spacing: 1.2px; color: var(--emerald); margin-bottom: 4px;
     }
     .fc-todo-txt {
-      font-size: 13.5px; font-weight: 700; color: #064e3b;
-      white-space: pre-line; line-height: 1.45;
+      font-size: 13.5px; font-weight: 600; color: #ecfdf5;
+      white-space: pre-line; line-height: 1.5;
     }
-    .fc-todo-empty {
-      margin-top: 7px; font-size: 12px; color: #94a3b8; font-style: italic;
-    }
+    .fc-todo-empty { margin-top: 8px; font-size: 12px; color: #64748b; font-style: italic; }
 
     .load-more-btn {
-      width: 100%; margin-top: 12px; padding: 12px; border-radius: 10px;
-      background: #e2e8f0; color: #0f172a; border: none;
-      font-size: 14px; font-weight: 800; cursor: pointer;
+      width: 100%; margin-top: 14px; padding: 13px;
+      background: rgba(8, 22, 46, 0.88); color: var(--cyan);
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      font-family: var(--mono); font-size: 12.5px; font-weight: 900;
+      letter-spacing: 1.2px; text-transform: uppercase; cursor: pointer;
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
     }
     .empty-box {
-      background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 12px;
-      padding: 22px 14px; text-align: center; color: #64748b; font-size: 13.5px;
+      background: var(--hud-bg);
+      border: 1px dashed rgba(0, 240, 255, 0.35);
+      padding: 24px 16px; text-align: center;
+      color: var(--muted); font-size: 13.5px; line-height: 1.55;
+    }
+    .empty-box code {
+      background: rgba(0, 0, 0, 0.5); padding: 2px 6px; color: var(--cyan); font-family: var(--mono);
+    }
+
+    @media (max-width: 440px) {
+      .mod-body { grid-template-columns: 68px 1fr; gap: 12px; }
+      .holo-core, .holo-core svg { width: 68px; height: 68px; }
+      .hud-clock { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
     }
   </style>
 </head>
 <body>
 
-<div class="topbar">
-  <div class="topbar-left">
-    <div class="topbar-logo">🚆</div>
-    <div>
-      <h1>Railway Power Car Portal</h1>
-      <div class="sub">CPCB IV+ Learning &amp; Field Operations</div>
-    </div>
+<canvas id="hudCanvas"></canvas>
+<div class="crt-overlay"></div>
+
+<header class="topbar">
+  <div class="brand-hud">
+    <div class="brand-title">KOEL <span>//</span> RAIL OPS</div>
+    <div class="brand-sub">Power Car Diagnostics &amp; Command HUD</div>
   </div>
-  <span id="netBadge" class="status-dot">● Online</span>
-</div>
+  <div class="hud-right">
+    <span id="hudClock" class="hud-clock">00:00:00</span>
+    <span id="netBadge" class="status-pill">
+      <span class="dot"></span>
+      <span id="netLabel">ONLINE</span>
+    </span>
+  </div>
+</header>
 
-<div class="wrap">
+<main class="wrap">
 
-  <!-- INSTALL APP PROMPT BANNER (AUTO-SHOWN ON ANDROID CHROME) -->
+  <!-- AUTO PWA INSTALL BANNER -->
   <div id="installBanner" class="install-banner hidden">
     <div>
-      <strong>📲 Install App on Your Phone</strong>
-      <span>One-tap home screen icon + offline CPCB IV+ search</span>
+      <strong>INSTALL KOEL RAIL HUD</strong>
+      <span>One-tap launch icon + offline CPCB IV+ diagnostics</span>
     </div>
     <button type="button" class="install-btn" onclick="triggerPwaInstall()">Install</button>
   </div>
 
-  <!-- CONFIG REMINDER (HIDDEN AUTOMATICALLY ONCE YOU PASTE YOUR /EXEC URL) -->
+  <!-- CONFIG REMINDER (DISAPPEARS ONCE /exec URL IS PASTED AT LINE 20) -->
   <div id="configWarn" class="warn-banner hidden">
-    <strong>Setup Step Pending:</strong> Edit <code>index.html</code> on GitHub and replace
+    <strong>UPLINK PENDING:</strong> Edit <code>index.html</code> on GitHub (Line 20) and replace
     <code>PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE</code> with your live Google Apps Script <code>/exec</code> URL.
   </div>
 
-  <!-- ==================== SCREEN 1: 2-OPTION HOME HUB ==================== -->
-  <div id="homeScreen">
-    <h2 class="welcome-title">Welcome, Field Team 👋</h2>
-    <p class="welcome-desc">Choose an option below to look up CPCB IV+ fault guidance or sign in to start work.</p>
-
-    <div class="hub-grid">
-      <!-- OPTION 1: LEARN FAULT (CPCB IV+) -->
-      <button type="button" class="hub-card card-learn" onclick="openLibrary()">
-        <div class="hub-top">
-          <div class="hub-icon">📚</div>
-          <span id="homeLibBadge" class="hub-badge">Offline Ready</span>
-        </div>
-        <div class="hub-title">Learn Fault (CPCB IV+)</div>
-        <p class="hub-sub">Search SPN &amp; FMI codes instantly and view step-by-step <strong>What To Do</strong> guidance. Works offline after first sync.</p>
-        <div class="hub-cta">Open CPCB IV+ Library →</div>
-      </button>
-
-      <!-- OPTION 2: STAFF LOGIN (LIVE WORK PORTAL) -->
-      <button type="button" class="hub-card card-work" onclick="openStaffPortal()">
-        <div class="hub-top">
-          <div class="hub-icon">⚡</div>
-          <span class="hub-badge">Stay Logged In</span>
-        </div>
-        <div class="hub-title">Staff Login — Start Work</div>
-        <p class="hub-sub">Open the live Railway Escort, Maintenance &amp; Admin Portal for trip logs, WhatsApp/Email fault alerts, and SOP checks.</p>
-        <div class="hub-cta">Open Live Portal →</div>
-      </button>
+  <!-- ==================== SCREEN 1: SCI-FI MOVIE HUD HUB ==================== -->
+  <section id="homeScreen">
+    <div class="hero-hud">
+      <div class="hero-kicker">SYSTEM READY // FIELD INTERFACE</div>
+      <h1 class="hero-title">RAILWAY POWER CAR PORTAL</h1>
+      <p class="hero-sub">Select an operational module to launch CPCB IV+ fault intelligence or enter the live Escort &amp; Maintenance command deck.</p>
+      <div class="tele-row">
+        <span class="tele-tag">BUS: <b>HOG / EOG</b></span>
+        <span class="tele-tag">EMISSION: <b>CPCB IV+</b></span>
+        <span class="tele-tag">LINK: <b>LIVE + OFFLINE</b></span>
+      </div>
     </div>
 
-    <details class="install-help">
-      <summary>📱 How to save this app icon to your phone ▾</summary>
+    <div class="hud-stack">
+
+      <!-- HUD MODULE 01: LEARN FAULT (CPCB IV+) -->
+      <div class="hud-module-shell mod-cyan">
+        <button type="button" class="hud-module" onclick="openLibrary()">
+          <span class="corner c-tr"></span>
+          <span class="corner c-bl"></span>
+
+          <div class="mod-header">
+            <span class="mod-id">SYS.01 // DIAGNOSTIC CORE</span>
+            <span id="homeLibBadge" class="mod-pill">OFFLINE READY</span>
+          </div>
+
+          <div class="mod-body">
+            <!-- Animated SVG Radar / Diagnostic Scanner Ring -->
+            <div class="holo-core" aria-hidden="true">
+              <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(0,240,255,0.2)" stroke-width="1.5"/>
+                <circle class="ring-cw" cx="50" cy="50" r="42" fill="none" stroke="#00f0ff" stroke-width="2.5" stroke-dasharray="28 14 8 14"/>
+                <circle class="ring-ccw" cx="50" cy="50" r="32" fill="none" stroke="#10f5a0" stroke-width="2" stroke-dasharray="16 12 4 12"/>
+                <circle class="core-flow" cx="50" cy="50" r="22" fill="rgba(0,240,255,0.08)" stroke="#00f0ff" stroke-width="1.4"/>
+              </svg>
+              <span class="core-center-txt">SPN<br>FMI</span>
+            </div>
+
+            <div class="mod-info">
+              <div class="mod-title">Learn Fault (CPCB IV+)</div>
+              <p class="mod-desc">Scan SPN &amp; FMI codes instantly and display field <strong>What To Do</strong> actions. Operates offline in zero-signal stretches after first sync.</p>
+            </div>
+          </div>
+
+          <div class="mod-footer">
+            <div class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="hud-trigger">
+              <span>Initiate Diagnostic Library</span>
+              <span>▸▸</span>
+            </div>
+          </div>
+        </button>
+      </div>
+
+      <!-- HUD MODULE 02: STAFF LOGIN (LIVE WORK PORTAL) -->
+      <div class="hud-module-shell mod-arc">
+        <button type="button" class="hud-module" onclick="openStaffPortal()">
+          <span class="corner c-tr"></span>
+          <span class="corner c-bl"></span>
+
+          <div class="mod-header">
+            <span class="mod-id">SYS.02 // LIVE COMMAND UPLINK</span>
+            <span class="mod-pill">STAY LOGGED IN</span>
+          </div>
+
+          <div class="mod-body">
+            <!-- Animated SVG Arc-Reactor Core Ring -->
+            <div class="holo-core" aria-hidden="true">
+              <svg viewBox="0 0 100 100">
+                <polygon class="ring-cw" points="50,6 88,28 88,72 50,94 12,72 12,28" fill="none" stroke="rgba(96,165,250,0.45)" stroke-width="1.8" stroke-dasharray="18 8"/>
+                <circle class="ring-ccw" cx="50" cy="50" r="36" fill="none" stroke="#60a5fa" stroke-width="2.6" stroke-dasharray="22 10 6 10"/>
+                <circle class="ring-fast" cx="50" cy="50" r="25" fill="rgba(59,130,246,0.12)" stroke="#a5b4fc" stroke-width="2" stroke-dasharray="10 8"/>
+                <circle cx="50" cy="50" r="16" fill="rgba(96,165,250,0.12)" stroke="#60a5fa" stroke-width="1.2"/>
+              </svg>
+              <span class="core-center-txt">LIVE<br>OPS</span>
+            </div>
+
+            <div class="mod-info">
+              <div class="mod-title">Staff Login — Start Work</div>
+              <p class="mod-desc">Enter the live Escort, Maintenance &amp; Admin portal for trip logging, WhatsApp &amp; Email fault dispatch, and depot SOP checks.</p>
+            </div>
+          </div>
+
+          <div class="mod-footer">
+            <div class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="hud-trigger">
+              <span>Engage Live Work Portal</span>
+              <span>▸▸</span>
+            </div>
+          </div>
+        </button>
+      </div>
+
+    </div>
+
+    <details class="hud-drawer">
+      <summary>
+        <span>PROTOCOL // INSTALL APP ON MOBILE DEVICE</span>
+        <span>▾</span>
+      </summary>
       <ul>
-        <li><strong>Android (Chrome):</strong> Tap the green <strong>Install</strong> button above, or tap <strong>⋮ (top-right) → Add to Home screen → Install</strong>.</li>
+        <li><strong>Android (Chrome):</strong> Tap the green <strong>INSTALL</strong> banner above, or tap <strong>⋮ (top-right) → Add to Home screen → Install</strong>.</li>
         <li><strong>iPhone (Safari):</strong> Tap the <strong>Share</strong> icon at the bottom → <strong>Add to Home Screen → Add</strong>.</li>
-        <li><strong>Offline Tip:</strong> Open <em>Learn Fault (CPCB IV+)</em> once while online so all SPN/FMI codes save to your phone for zero-network stretches.</li>
+        <li><strong>Offline Sync:</strong> Open <em>Learn Fault (CPCB IV+)</em> once while online so all SPN/FMI codes store locally on your device.</li>
       </ul>
     </details>
-  </div>
+  </section>
 
-  <!-- ==================== SCREEN 2: CPCB IV+ LEARN FAULT LIBRARY ==================== -->
-  <div id="libraryScreen" class="hidden">
+  <!-- ==================== SCREEN 2: CPCB IV+ DIAGNOSTIC TERMINAL ==================== -->
+  <section id="libraryScreen" class="hidden">
     <div class="lib-bar">
-      <button type="button" class="btn-lite" onclick="goHome()">← Back to Home</button>
-      <button type="button" id="syncBtn" class="btn-sync" onclick="syncLibraryFromServer(true)">↻ Sync Latest Codes</button>
+      <button type="button" class="btn-hud-ghost" onclick="goHome()">◂ Back to HUD</button>
+      <button type="button" id="syncBtn" class="btn-hud-sync" onclick="syncLibraryFromServer(true)">↻ Sync Latest Codes</button>
     </div>
 
-    <div class="search-card">
-      <input id="qSearch" class="search-input" type="search" placeholder="🔍 Search SPN, FMI, fault name, or 'air filter'..." oninput="resetAndRenderLib()">
+    <div class="search-console">
+      <input id="qSearch" class="search-input" type="search" placeholder="QUERY: SPN, FMI, FAULT NAME, OR 'AIR FILTER'..." oninput="resetAndRenderLib()">
 
       <div class="spn-fmi-row">
-        <input id="qSpn" class="mini-input" type="text" inputmode="numeric" placeholder="Exact SPN (e.g. 132)" oninput="resetAndRenderLib()">
-        <input id="qFmi" class="mini-input" type="text" inputmode="numeric" placeholder="Exact FMI (e.g. 12)" oninput="resetAndRenderLib()">
-        <button type="button" class="btn-lite" style="padding:8px 10px;" onclick="clearLibFilters()">Clear</button>
+        <input id="qSpn" class="mini-input" type="text" inputmode="numeric" placeholder="EXACT SPN (e.g. 132)" oninput="resetAndRenderLib()">
+        <input id="qFmi" class="mini-input" type="text" inputmode="numeric" placeholder="EXACT FMI (e.g. 12)" oninput="resetAndRenderLib()">
+        <button type="button" class="btn-hud-ghost" style="padding:9px 12px;" onclick="clearLibFilters()">CLR</button>
       </div>
 
       <div class="chip-row">
         <label class="filter-chip">
           <input type="checkbox" id="chkHasTodo" onchange="resetAndRenderLib()">
-          <span>🛠️ Only codes with "What To do"</span>
+          <span>ONLY WITH "WHAT TO DO"</span>
         </label>
-        <span id="libStats" class="meta-note">Loading...</span>
+        <span id="libStats" class="meta-note">INITIALIZING...</span>
       </div>
     </div>
 
     <div id="faultList" class="fault-list"></div>
-    <button type="button" id="loadMoreBtn" class="load-more-btn hidden" onclick="loadMoreCards()">Show More Codes ▾</button>
-  </div>
+    <button type="button" id="loadMoreBtn" class="load-more-btn hidden" onclick="loadMoreCards()">Load More Telemetry ▾</button>
+  </section>
 
-</div>
+</main>
 
 <script>
-  // =========================================================================
-  // ONLY 1 LINE TO EDIT: PASTE YOUR LIVE GOOGLE APPS SCRIPT /exec URL BELOW
-  // =========================================================================
-  const PORTAL_EXEC_URL = "https://script.google.com/macros/s/AKfycbykxput64vvHCcBGb7x799lxzK8J9Cwu8GoK51eB9rY3H37KlrT9z68hrejkwLgnSxSLQ/exec";
-
   const LIB_CACHE_KEY = "cpcb4_pwa_cache_v1";
   const PAGE_SIZE = 50;
 
@@ -343,19 +805,28 @@
   }
 
   function isConfigured() {
-    return PORTAL_EXEC_URL &&
+    return typeof PORTAL_EXEC_URL === "string" &&
       PORTAL_EXEC_URL.startsWith("https://script.google.com/") &&
       !PORTAL_EXEC_URL.includes("PASTE_YOUR_APPS_SCRIPT");
   }
 
+  function updateHudClock() {
+    const el = document.getElementById("hudClock");
+    if (!el) return;
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    el.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
   function updateOnlineBadge() {
-    const el = document.getElementById("netBadge");
+    const badge = document.getElementById("netBadge");
+    const label = document.getElementById("netLabel");
     if (navigator.onLine) {
-      el.textContent = "● Online";
-      el.classList.remove("is-offline");
+      label.textContent = "ONLINE";
+      badge.classList.remove("is-offline");
     } else {
-      el.textContent = "● Offline Mode";
-      el.classList.add("is-offline");
+      label.textContent = "OFFLINE";
+      badge.classList.add("is-offline");
     }
   }
 
@@ -391,13 +862,13 @@
     const el = document.getElementById("homeLibBadge");
     if (!el) return;
     el.textContent = LIB_ITEMS.length > 0
-      ? `${LIB_ITEMS.length} Codes • Offline Ready`
-      : "Tap to Sync Codes";
+      ? `${LIB_ITEMS.length} CODES // CACHED`
+      : "TAP TO SYNC";
   }
 
   function openStaffPortal() {
     if (!isConfigured()) {
-      alert("Please paste your live Google Apps Script /exec URL into index.html on GitHub first.");
+      alert("Paste your live Google Apps Script /exec URL at Line 20 of index.html on GitHub first.");
       return;
     }
     window.location.href = PORTAL_EXEC_URL;
@@ -410,7 +881,6 @@
 
     if (LIB_ITEMS.length > 0) {
       renderLibraryList();
-      // Quietly refresh in background if online
       if (navigator.onLine && isConfigured()) syncLibraryFromServer(false);
     } else {
       syncLibraryFromServer(false);
@@ -427,9 +897,9 @@
     const statsEl = document.getElementById("libStats");
 
     if (!isConfigured()) {
-      statsEl.textContent = "Not linked yet";
+      statsEl.textContent = "UPLINK NOT SET";
       document.getElementById("faultList").innerHTML =
-        `<div class="empty-box">Paste your live Apps Script <code>/exec</code> URL into <code>index.html</code> to load your CPCB4_Library sheet.</div>`;
+        `<div class="empty-box">Paste your live Apps Script <code>/exec</code> URL at Line 20 of <code>index.html</code> to connect <strong>CPCB4_Library</strong>.</div>`;
       return;
     }
 
@@ -437,19 +907,19 @@
       if (LIB_ITEMS.length > 0) {
         renderLibraryList();
       } else {
-        statsEl.textContent = "Offline — no cached codes yet";
+        statsEl.textContent = "OFFLINE // NO CACHE";
         document.getElementById("faultList").innerHTML =
-          `<div class="empty-box">You are offline. Connect to internet once and tap <strong>Sync Latest Codes</strong> to save all CPCB IV+ codes on this phone.</div>`;
+          `<div class="empty-box">Device is offline. Reconnect once and tap <strong>Sync Latest Codes</strong> to download all CPCB IV+ codes for offline use.</div>`;
       }
       return;
     }
 
     syncBtn.disabled = true;
-    syncBtn.textContent = "Syncing...";
+    syncBtn.textContent = "SYNCING...";
     if (LIB_ITEMS.length === 0) {
-      statsEl.textContent = "Loading CPCB4_Library...";
+      statsEl.textContent = "SCANNING DATABASE...";
       document.getElementById("faultList").innerHTML =
-        `<div class="empty-box">⏳ Fetching latest CPCB IV+ fault codes from your Google Sheet...</div>`;
+        `<div class="empty-box">Downloading live CPCB IV+ telemetry from your Google Sheet...</div>`;
     }
 
     try {
@@ -467,9 +937,9 @@
       if (LIB_ITEMS.length > 0) {
         renderLibraryList();
       } else {
-        statsEl.textContent = "Sync failed";
+        statsEl.textContent = "SYNC ERROR";
         document.getElementById("faultList").innerHTML =
-          `<div class="empty-box">⚠️ Could not load CPCB4_Library right now.<br><small>${escHtml(err.message)}</small><br><br>Make sure you deployed <strong>Code.gs v2.6</strong> as a New Version and ran <code>testCpcb4Connection</code> once.</div>`;
+          `<div class="empty-box">Uplink error loading CPCB4_Library.<br><small>${escHtml(err.message)}</small><br><br>Verify <strong>Code.gs v2.6</strong> is deployed as a New Version and <code>testCpcb4Connection</code> ran once.</div>`;
       }
     } finally {
       syncBtn.disabled = false;
@@ -520,11 +990,11 @@
     const listEl = document.getElementById("faultList");
     const moreBtn = document.getElementById("loadMoreBtn");
 
-    const syncTag = LIB_UPDATED_AT ? ` • Synced ${LIB_UPDATED_AT}` : "";
-    statsEl.textContent = `Showing ${Math.min(filtered.length, VISIBLE_LIMIT)} of ${filtered.length} codes${syncTag}`;
+    const syncTag = LIB_UPDATED_AT ? ` // ${LIB_UPDATED_AT}` : "";
+    statsEl.textContent = `${Math.min(filtered.length, VISIBLE_LIMIT)} / ${filtered.length} CODES${syncTag}`;
 
     if (filtered.length === 0) {
-      listEl.innerHTML = `<div class="empty-box">No matching CPCB IV+ fault codes found. Try clearing filters or searching another SPN/keyword.</div>`;
+      listEl.innerHTML = `<div class="empty-box">NO MATCHING FAULT SIGNATURES. Clear filters or enter another SPN / keyword.</div>`;
       moreBtn.classList.add("hidden");
       return;
     }
@@ -535,10 +1005,10 @@
       const lampHtml = it.lamp ? `<span class="pill-lamp">${escHtml(it.lamp)}</span>` : "";
       const todoHtml = todoTxt
         ? `<div class="fc-todo">
-             <div class="fc-todo-lbl">🛠️ What To Do</div>
+             <div class="fc-todo-lbl">DIRECTIVE // WHAT TO DO</div>
              <div class="fc-todo-txt">${escHtml(todoTxt)}</div>
            </div>`
-        : `<div class="fc-todo-empty">What To Do guidance not added yet for this code.</div>`;
+        : `<div class="fc-todo-empty">What To Do directive not added yet for this fault code.</div>`;
 
       return `
         <div class="fault-card">
@@ -555,7 +1025,7 @@
 
     if (filtered.length > VISIBLE_LIMIT) {
       moreBtn.classList.remove("hidden");
-      moreBtn.textContent = `Show More (${filtered.length - VISIBLE_LIMIT} remaining) ▾`;
+      moreBtn.textContent = `Load More (${filtered.length - VISIBLE_LIMIT} remaining) ▾`;
     } else {
       moreBtn.classList.add("hidden");
     }
@@ -566,7 +1036,74 @@
     renderLibraryList();
   }
 
-  // PWA Install Prompt Handling
+  // ==================== LIGHTWEIGHT SCI-FI PARTICLE & GRID CANVAS ====================
+  function initHudCanvas() {
+    const canvas = document.getElementById("hudCanvas");
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext("2d");
+    let w = 0, h = 0, nodes = [];
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      const count = Math.min(34, Math.max(16, Math.floor((w * h) / 28000)));
+      nodes = Array.from({ length: count }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: (Math.random() - 0.5) * 0.35,
+        r: Math.random() * 1.6 + 0.8
+      }));
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle tactical grid
+      ctx.strokeStyle = "rgba(0, 240, 255, 0.035)";
+      ctx.lineWidth = 1;
+      const step = 44;
+      ctx.beginPath();
+      for (let x = 0; x < w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+      for (let y = 0; y < h; y += step) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+      ctx.stroke();
+
+      // Moving telemetry nodes & connection lines
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        a.x += a.vx; a.y += a.vy;
+        if (a.x < 0 || a.x > w) a.vx *= -1;
+        if (a.y < 0 || a.y > h) a.vy *= -1;
+
+        ctx.fillStyle = "rgba(0, 240, 255, 0.45)";
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j];
+          const dx = a.x - b.x, dy = a.y - b.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 130) {
+            ctx.strokeStyle = `rgba(59, 130, 246, ${(1 - dist / 130) * 0.16})`;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(draw);
+    }
+
+    resize();
+    window.addEventListener("resize", resize);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      draw();
+    }
+  }
+
+  // ==================== PWA INSTALL PROMPT ====================
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     DEFERRED_PROMPT = e;
@@ -586,12 +1123,15 @@
     document.getElementById("installBanner").classList.add("hidden");
   }
 
-  // Init
   window.addEventListener("online", updateOnlineBadge);
   window.addEventListener("offline", updateOnlineBadge);
 
   window.addEventListener("DOMContentLoaded", () => {
+    updateHudClock();
+    setInterval(updateHudClock, 1000);
     updateOnlineBadge();
+    initHudCanvas();
+
     if (!isConfigured()) {
       document.getElementById("configWarn").classList.remove("hidden");
     }
